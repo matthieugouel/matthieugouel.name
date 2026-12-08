@@ -4,7 +4,7 @@ date: "2026-11-16"
 tags: ["research", "paper", "ccs2026"]
 ---
 
-A regular member of an Internet exchange point can steal traffic meant for another network, pass it on so nothing breaks, and stay invisible to the public BGP collectors that hijack detection relies on. It only takes two features that exchange points deploy on purpose. We ran these attacks, carefully, at three large exchange points. At each one, at least 73 % of the announced prefixes were potentially vulnerable. We presented this work at ACM CCS 2026 in The Hague. All the experiments ran on [nxthdr](/posts/2025/nxthdr/), the non-profit research network I run.
+A regular member of an Internet exchange point can steal traffic meant for another network, pass it on so nothing breaks, and stay invisible to the public BGP collectors that hijack detection relies on. It only takes two features that exchange points deploy on purpose. We ran these attacks, carefully, at three large exchange points. At each one, at least 73 % of the announced prefixes were potentially vulnerable. We presented this work at ACM CCS 2026 in The Hague. We ran the experiments with [nxthdr](/posts/2025/nxthdr/), the non-profit research network I run.
 
 ![A path-hiding hijack at an IXP route server](/img/ccs-ixp-hijacks/path-hiding.webp)
 
@@ -20,7 +20,7 @@ Route servers also run the usual filters: IRR checks, RPKI origin validation, pr
 
 ## Feature 1: the fix for path hiding
 
-Say the route server has two routes to a prefix, and the best one excludes you. A route server that keeps a single best route would then send you nothing at all, even though the second route was fine for you. This is called *path hiding*. RFC 7947 described fixes in 2016. The most common one is for the route server to pick a best route *separately for each member*, after applying the exclusions. One IXP told us its members had asked for exactly this, after a large transit provider's selective announcements left them with no route to some prefixes.
+Say the route server has two routes to a prefix, and the best one excludes you. A route server that keeps a single best route would then send you nothing at all, even though the second route was fine for you. This is called *path hiding*. RFC 7947 described fixes in 2016. One of them is for the route server to pick a best route *separately for each member*, after applying the exclusions. One IXP told us its members had asked for exactly this, after a large transit provider's selective announcements left them with no route to some prefixes.
 
 The side effect is that several routes to the same prefix can now coexist at the route server, each one going to a different set of members. An attacker can use that in two ways:
 
@@ -48,7 +48,7 @@ Detection systems look in two places, and these attacks avoid both.
 
 ## Trying it for real
 
-We ran the experiments at three large IXPs, two in Europe and one in the Americas, between January and April 2026. They all ran on [nxthdr](/posts/2025/nxthdr/), the non-profit platform for Internet research and education I started. This is exactly the kind of work it was built for: research that needs a real network, joining real IXPs as a regular member. At each IXP we got VMs on the IXP LAN with the usual paperwork: a legal entity, an ASN and an AS-SET. At one IXP, the only check on our AS-SET was that it be "up to date". At the other two we went through a contact, but nothing we used needed privileged access. To pass the IRR filters, we simply added the victim's ASN to the attacker's AS-SET. We own two ASNs and a /23, so one VM played the victim and the other the attacker, and we only ever hijacked our own prefix. All three IXPs implement path-hiding mitigation, and every attack worked at all three.
+We ran the experiments at three large IXPs, two in Europe and one in the Americas, between January and April 2026. We ran them with [nxthdr](/posts/2025/nxthdr/), the non-profit platform for Internet research and education I started. This is exactly the kind of work it was built for: research that needs a real network, joining real IXPs as a regular member. At each IXP we got VMs on the IXP LAN with the usual paperwork: a legal entity, an ASN and an AS-SET. At one IXP, the only check on our AS-SET was that it be "up to date". At the other two we went through a contact, but nothing we used needed privileged access. To pass the IRR filters, we simply added the victim's ASN to the attacker's AS-SET. We own two ASNs and a /23, so one VM played the victim and the other the attacker, and we only ever hijacked our own prefix. All three IXPs implement path-hiding mitigation, and every attack worked at all three.
 
 Then we measured how far the malicious routes spread, by pinging one responsive address in each of 5 million /24 networks and checking which replies came back through the attacker's interface:
 
@@ -70,7 +70,7 @@ Between 73 % and 90 % of prefixes are potentially vulnerable to at least one att
 
 ## Catching it at the MAC layer
 
-The attacker's trick, sending traffic back over the IXP switch, also gives it away. Most large IXPs, including all three we tested, only let a member's port send frames with its own MAC address. So a victim can ping each peer from its own prefixes, and look at the source MAC address of the replies:
+The attacker's trick, sending traffic back over the IXP switch, also gives it away. Best practice, followed by all three IXPs we tested, is to only let a member's port send frames with its own MAC address. So a victim can ping each peer from its own prefixes, and look at the source MAC address of the replies:
 
 ![Detecting interception with source MAC addresses](/img/ccs-ixp-hijacks/mac-detection.png)
 
