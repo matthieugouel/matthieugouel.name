@@ -1,7 +1,6 @@
 ---
 title: "What does an earthquake do to home internet?"
 date: "2026-12-11"
-draft: true
 tags: ["research", "measurement", "ripe-atlas", "earthquakes"]
 ---
 
