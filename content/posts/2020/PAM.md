@@ -4,7 +4,7 @@ date: "2020-03-30"
 tags: ["research", "paper", "pam2020"]
 ---
 
-Traceroute shows the IP addresses of router interfaces, not the routers themselves, so to draw a map of routers you first have to work out which addresses sit on the same box. We built a tool, Limited Ltd., that does this by pushing a router just past the limit it puts on its ping replies: interfaces of the same router start dropping replies at the same moments. On the Internet2 network, made of Juniper routers, it found 68.4 % of the IPv6 address pairs that belong together, where Speedtrap, the only public IPv6 tool, found none, and it made no false matches on either of the two networks we tested. We presented this work at PAM 2020, which was planned for Eugene, Oregon, and took place online.
+Traceroute shows the IP addresses of router interfaces, not the routers themselves, so to draw a map of routers you first have to work out which addresses sit on the same box. We built a tool, Limited Ltd., that does this by pushing a router just past its rate limit on ping replies and watching which interfaces start dropping replies at the same moments. On Internet2, whose routers are all Juniper, it found 68.4 % of the IPv6 address pairs that belong together, where Speedtrap, the only public IPv6 tool, found none. It made no false matches on either of the two test networks. We presented this work at PAM 2020, which was planned for Eugene, Oregon, and took place online.
 
 ![Two interfaces that share an ICMP rate limiter lose replies together](/img/pam-alias-resolution/rate-limit-aliases.webp)
 
@@ -20,9 +20,9 @@ The usual approach is to probe the addresses and look for something in the repli
 
 That works only on routers that generate their IDs this way. Juniper routers, for example, don't produce monotonically increasing IPv6 fragmentation IDs, so Speedtrap can't resolve them. In IPv4, fewer and fewer routers use a shared, increasing IP ID, because it can be abused as a side channel. Of the methods listed in the paper, only four work for IPv6, and Speedtrap was the only one with a public tool.
 
-## The idea: a limiter shared across interfaces
+## Interfaces that share a rate limiter
 
-Routers limit how many ICMP messages (ping replies, error messages) they send per second, to protect their CPU. For IPv6, RFC 4443 requires every node to rate-limit the ICMPv6 error messages it sends, and suggests a token bucket. In practice routers also limit Echo Replies, and the paper notes that ICMP rate limiting is supported on all modern routers, with details that vary by vendor. A token bucket holds a fixed number of tokens and refills at a fixed rate. Each reply spends one token, and when the bucket is empty, replies are dropped.
+Routers limit how many ICMP messages (ping replies, error messages) they send per second, to protect their CPU. For IPv6, RFC 4443 requires every node to rate-limit the ICMPv6 error messages that it sends, and suggests a token bucket. In practice routers also limit Echo Replies, and the paper notes that all modern routers support ICMP rate limiting, with details that vary by vendor. A token bucket holds a fixed number of tokens and refills at a fixed rate. Each reply spends one token, and when the bucket is empty, replies are dropped.
 
 On some routers, one bucket serves several interfaces. If you probe one interface fast enough to empty that bucket, the router also drops replies from the other interfaces that share it. So you probe one address, the *seed*, fast, probe the candidate addresses slowly at the same time, and see which candidates lose replies when the seed does.
 
@@ -32,11 +32,11 @@ Whether the bucket is shared depends on the vendor and on the message type. In t
 
 It takes a set of addresses and repeats the following steps until every address has been placed in a set.
 
-**1. Find the seed's rate.** Pick a random address as the seed. Probe it for 5 seconds at 64 packets per second, then pause for 5 seconds, and keep increasing the rate exponentially until 5 to 10 % of replies go missing. That range is high enough to stand out from random packet loss, and low enough to keep the load on the router small. If the loss overshoots, up to eight more rounds run a binary search between the last two rates. The maximum is 32,768 packets per second. Across the thousands of IPv4 and IPv6 addresses in the training data, 90 % reached the target in fewer than 8 rounds, the limit kicked in below 2,000 packets per second for 80 % of IPv4 and 70 % of IPv6 addresses, and the binary search failed to reach the target loss rate for fewer than 1 %.
+**1. Find the seed's rate.** Pick a random address as the seed. Probe it for 5 seconds at 64 packets per second, then pause for 5 seconds, and keep increasing the rate exponentially until 5 to 10 % of replies go missing. That range is high enough to stand out from random packet loss, and low enough to keep the load on the router small. If the loss overshoots, the tool runs a binary search between the last two rates for up to eight more rounds. The maximum is 32,768 packets per second. Across the thousands of IPv4 and IPv6 addresses in the training data, 90 % reached the target in fewer than 8 rounds, the limit kicked in below 2,000 packets per second for 80 % of IPv4 and 70 % of IPv6 addresses, and the binary search failed to reach the target loss rate for fewer than 1 %.
 
 **2. Record loss traces.** Probe the seed at that rate while probing up to 50 candidates at 10 packets per second each. Even if all 50 were on the seed's router, that adds 500 packets per second, which is below the limit for 90 % of routers. (The largest alias set reported by Midar and Speedtrap has 43 interfaces.) Each address also gets a *control*: the last hop that responds before it on the path, found with Paris Traceroute and probed at 10 packets per second. If the control loses replies too, the loss is probably on the path and not caused by rate limiting.
 
-**3. Compare the traces.** Losses at aliases line up in many different ways, and a simple correlation doesn't catch them all. So the tool extracts a few features from each trace and gives them to a classifier: the loss rate, a change point (the moment the trace's statistics change), the transition probabilities of a two-state loss model (how likely a loss is to follow a loss, and a reply to follow a reply), and the correlation between the seed's and the candidate's traces. The seed's trace is much longer, so it is shortened first:
+**3. Compare the traces.** Losses at aliases line up in many different ways, and a simple correlation doesn't catch them all. So the tool extracts a few features from each trace and gives them to a classifier: the loss rate, a change point (the moment the trace's statistics change), the transition probabilities of a two-state loss model (how likely a loss is to follow a loss, and a reply to follow a reply), and the correlation between the seed's and the candidate's traces. The seed's trace is much longer, so the tool shortens it first:
 
 ![Aligning the seed's loss trace with a candidate's](/img/pam-alias-resolution/loss-trace-alignment.png)
 
@@ -46,11 +46,11 @@ It takes a set of addresses and repeats the following steps until every address 
 
 ## Training the classifier
 
-We had ground truth for only two networks, too few to cover the variety of routers on the Internet. So we ran multipath Paris Traceroute from PlanetLab Europe nodes towards random routable prefixes, which gave 25,172 IPv4 addresses in 1,671 ASes and 18,346 IPv6 addresses in 1,759 ASes. Midar and Speedtrap, both known for their low false positive rates, provided the pairs labelled "alias". For "not alias", we took pairs of addresses more than 6 hops apart in the same trace, since 99.9 % of the alias pairs those tools find are fewer than 6 hops apart. That gave 2,277 IPv4 and 1,099 IPv6 alias sets.
+We had ground truth for only two networks, too few to cover the variety of routers on the Internet. So we ran multipath Paris Traceroute from PlanetLab Europe nodes towards random routable prefixes, which gave 25,172 IPv4 addresses in 1,671 ASes and 18,346 IPv6 addresses in 1,759 ASes. Midar and Speedtrap, both known for their low false positive rates, provided the pairs labelled "alias". For "not alias", we took pairs of addresses more than 6 hops apart in the same trace, since 99.9 % of the alias pairs that those tools find are fewer than 6 hops apart. That gave 2,277 IPv4 and 1,099 IPv6 alias sets.
 
 We compared four classifiers from scikit-learn and chose a random forest with 500 trees. On our test set it had the highest precision and F1 score for IPv6 (0.992 and 0.782), and a precision of 0.990 for IPv4, close to the best (0.993, a multilayer perceptron). These are averages over ten random splits (Table 3 of the paper). No single feature dominates its decisions. The most important one is the candidate's loss rate, and the control's loss rate is among the top five, which suggests the classifier does tell rate limiting apart from other losses.
 
-The labels come from Midar and Speedtrap, so a fair question is whether the classifier can find aliases those tools miss. The evaluation answers that.
+Because the labels come from Midar and Speedtrap, we used the evaluation to check whether the classifier can also find aliases that those tools miss.
 
 ## Does it find aliases the other tools miss?
 
@@ -60,11 +60,11 @@ We tested on two networks whose operators gave us their router configurations in
 
 *Share of the true alias pairs that each tool finds (Table 5 of the paper). Speedtrap is the reference for IPv6, Midar for IPv4. "Both together" combines the alias sets of the two tools. No tool made a single false match.*
 
-- **IPv6 on Juniper.** On Internet2, Limited Ltd. found 68.4 % of the IPv6 alias pairs. Speedtrap found none: every fragmentation ID series it collected was random or unresponsive, as earlier work on Speedtrap had reported for Juniper routers.
+- **IPv6 on Juniper.** On Internet2, Limited Ltd. found 68.4 % of the IPv6 alias pairs. Speedtrap found none: every fragmentation ID series that it collected was random or unresponsive, as earlier work on Speedtrap had reported for Juniper routers.
 - **IPv6 on Cisco.** On Switch, the two tools found about as many pairs (38.5 % and 38.4 %), but not the same ones. Together they reach 77.2 %, slightly more than the sum, because merging alias sets that share an address links extra pairs.
 - **IPv4.** Limited Ltd. found 80.0 % of the pairs on Internet2 against 67.3 % for Midar, and 49.9 % on Switch against 9.0 %. Only a third of the IPv4 addresses on Switch have increasing IP IDs, which explains Midar's low score there.
 
-Precision was 1.000 for Limited Ltd. in all four cases: every pair it reported was a real alias.
+Limited Ltd. had a precision of 1.000 in all four cases, so every pair that it reported was a real alias.
 
 ## What does it cost?
 
@@ -74,7 +74,7 @@ Rate limiting kicks in at thousands of packets per second, so Limited Ltd. sends
 
 *Probe packets sent to resolve each network. Log scale: Limited Ltd. sends about 30 to 120 times as many packets as Midar.*
 
-The highest probing rate observed during the experiments was 34,000 packets per second, from one vantage point, during a 5-second round. Making the tool cheaper is left for future work.
+The highest probing rate observed during the experiments was 34,000 packets per second, from one vantage point, during a 5-second round. We left making the tool cheaper for future work.
 
 ## Is it safe to push routers to their limit?
 
@@ -82,7 +82,7 @@ The rate limit exists to protect the router, so we checked what triggering it do
 
 - **Router CPU.** We ran the tool against routers of SURFnet and Switch while their operators watched the CPU, about one minute per run. On SURFnet's Juniper MX240 and MX204, the overhead was 4 % and 2 %, on the line card CPU and not on the routing engine. On Switch's Cisco NCS55A1 and ASR9001 there was no visible change. The smaller ASR-920 went up by as much as 29 %.
 - **Lab test.** On our own old Cisco 3825 and Juniper J4350, configured with a limit of 1,000 ICMP packets per second, CPU peaked at 10 % (from 5 %) and 40 % (from 15 %) for 5 seconds at 2,048 packets per second. A TCP transfer through the routers kept its 537 Mb/s, and BGP updates stayed at 10 per second.
-- **Other people's pings.** While the tool searches for the right rate, loss on the seed can reach 60 % for 5 seconds. On average, a single ping from someone else to that router has a 22 % chance of going unanswered while the router is probed at its highest rate. That's not nothing, but Midar has side effects too: its UDP probes can exhaust the much lower limit on Destination Unreachable messages and make traceroute place the destination too far away. We saw this for 2,196 of 10,000 IPv4 addresses.
+- **Other people's pings.** While the tool searches for the right rate, loss on the seed can reach 60 % for 5 seconds. On average, a single ping from someone else to that router has a 22 % chance of going unanswered while the router is probed at its highest rate. Midar has side effects too. Its UDP probes can exhaust the much lower limit on Destination Unreachable messages and make traceroute place the destination too far away. We saw this for 2,196 of 10,000 IPv4 addresses.
 
 We probed from addresses whose WhoIs entries identify the institutions hosting them, ran a web page on each prober with an opt-out contact, and received no complaints.
 
@@ -98,7 +98,7 @@ Paper in Open Access: https://arxiv.org/pdf/2002.00252.pdf
 
 Published version (Springer, LNCS 12048): https://doi.org/10.1007/978-3-030-44081-7_14
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @inproceedings{vermeulen2020alias,

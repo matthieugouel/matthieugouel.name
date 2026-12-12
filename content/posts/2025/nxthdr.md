@@ -4,7 +4,7 @@ date: "2025-09-30"
 tags: ["project", "NXTHDR"]
 ---
 
-For the past year and a half, I have been building a small network for Internet research in my spare time. It is called [nxthdr](https://nxthdr.dev), and today it became an official French non-profit, an *association loi 1901*. nxthdr has its own autonomous system, connects to Internet exchange points in Europe, and runs probing servers from which you can send your own measurement packets and see the BGP routes at the same place. It does not try to replace RIPE Atlas or CAIDA Ark. It fills a few gaps they leave, and gives students an easy way in. All the data is in the public domain and all the code is open source.
+For the past year and a half, I have been building a small network for Internet research in my spare time. It is called [nxthdr](https://nxthdr.dev), and today it became an official French non-profit, an *association loi 1901*. nxthdr has its own autonomous system, connects to Internet exchange points in Europe, and runs probing servers from which you can send your own measurement packets and see the BGP routes at the same place. It fills a few gaps that RIPE Atlas and CAIDA Ark leave, and gives students an easy way in. All the data is in the public domain and all the code is open source.
 
 ![How the nxthdr platform fits together](/img/nxthdr/platform.webp)
 
@@ -16,7 +16,7 @@ For the past year and a half, I have been building a small network for Internet 
 
 When you study how the Internet works in practice, you usually need either (1) to run active or passive measurements, or (2) to run routing experiments.
 
-**Passive** measurements observe what is already there. A key one is monitoring BGP announcements, and well-established platforms already do it: [RIPE RIS](https://www.ripe.net/analyse/internet-measurements/routing-information-service-ris/) and [RouteViews](https://www.routeviews.org/). **Active** measurements send packets of your own, and there are platforms for that too: [RIPE Atlas](https://atlas.ripe.net/) and [CAIDA Ark](https://www.caida.org/projects/ark/). Others, such as [MLab](https://measurementlab.net/), don't let you run measurements but publish open datasets for the community. So why build another one?
+**Passive** measurements observe what is already there. One of them is monitoring BGP announcements, and well-established platforms already do it: [RIPE RIS](https://www.ripe.net/analyse/internet-measurements/routing-information-service-ris/) and [RouteViews](https://www.routeviews.org/). **Active** measurements send packets of your own, and there are platforms for that too: [RIPE Atlas](https://atlas.ripe.net/) and [CAIDA Ark](https://www.caida.org/projects/ark/). Others, such as [MLab](https://measurementlab.net/), don't let you run measurements but publish open datasets for the community. So why build another one?
 
 First, the active platforms are not always easy to get into. Ark provides data, but it is meant for long-term analysis, not real time. You can run your own measurements, but only after a manual onboarding and approval. Atlas gives you fresh and historical data and even a self-service interface, but measurements cost credits, and you earn credits by hosting an Atlas probe.
 
@@ -40,7 +40,7 @@ There is at least one platform, [PEERING](https://peering.ee.columbia.edu/), tha
 
 ## What nxthdr is
 
-Building a platform with thousands of probes around the world, like Atlas or Ark, is a huge job. So is getting into dozens of IXPs and finding IPv4 prefixes for large peering experiments. nxthdr is **not** meant to compete with these platforms on what they already do well. It aims at the specific gaps above, and at giving students a simple place to start.
+Building a platform with thousands of probes around the world, like Atlas or Ark, is a huge job. So is getting into dozens of IXPs and finding IPv4 prefixes for large peering experiments. nxthdr leaves that to them and aims at the gaps above, and at giving students a simple place to start.
 
 We operate our own AS, [AS215011](https://www.peeringdb.com/net/36080), and several IPv6 prefixes. We have access to several IXPs in Europe (NL-IX, LocIX and FogIXP). Our servers there announce `2a06:de00:50::/44`, which we use for peering and experiments, and also to reach the nxthdr services themselves.
 
@@ -62,7 +62,7 @@ Routing experiments are not self-service yet. For now, if you want to run one, [
 
 ## What it can't do (yet)
 
-nxthdr is small and I want to be upfront about it. Our AS only announces IPv6 prefixes, so measurements are IPv6 only. There are two probing locations and a single source AS. Probes can be ICMP or UDP, not TCP. And measurement data is kept for 7 days. The [documentation](https://docs.nxthdr.dev) lists these limits, and they are the first things we want to work on.
+nxthdr is small. Our AS only announces IPv6 prefixes, so measurements are IPv6 only. There are two probing locations and a single source AS. Probes can be ICMP or UDP, not TCP. And measurement data is kept for 7 days. The [documentation](https://docs.nxthdr.dev) lists these limits, and they are the first things we want to work on.
 
 ## Three rules
 
@@ -80,7 +80,7 @@ Next, we want to join more IXPs and add more probing servers, so that more resea
 
 If you'd like to support nxthdr, please write to [admin@nxthdr.dev](mailto:admin@nxthdr.dev).
 
-## How to Cite
+## How to cite
 
 All nxthdr data is in the public domain, so citing it is not required. However, if you use the platform or its data in your research, we encourage you to acknowledge it for transparency and reproducibility:
 

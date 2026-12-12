@@ -4,7 +4,7 @@ date: "2023-10-24"
 tags: ["research", "paper", "imc2023"]
 ---
 
-Two well-known papers from 2011 and 2012 claimed that the location of an IP address could be found down to the street, with a median error of 690 metres, and that millions of addresses could be located in a few months. We rebuilt both techniques with public tools only, and tested them on 723 servers whose locations are known. Neither claim holds on today's Internet with today's public measurement platforms. The street-level technique has a median error of 28 km, about the same as the classic method it builds on, and the method for scaling up needs far more measurements than RIPE Atlas can run. We presented this work at ACM IMC 2023 in Montréal, and released all the code and data.
+Two well-known papers from 2011 and 2012 claimed that the location of an IP address could be found down to the street, with a median error of 690 metres, and that millions of addresses could be located in a few months. We rebuilt both techniques with public tools only, and tested them on 723 servers whose locations are known. Neither claim holds on today's Internet with today's public measurement platforms. The street-level technique has a median error of 28 km, about the same as the classic method it builds on, and scaling up the other method takes far more measurements than RIPE Atlas can run. We presented this work at ACM IMC 2023 in Montréal, and released all the code and data.
 
 ![How latency-based geolocation works](/img/imc-geoloc-replication/cbg.webp)
 
@@ -37,7 +37,7 @@ The street level paper used Geonames to map coordinates to postal codes and find
 
 The million scale paper's idea is that you don't need every vantage point. For each target, ping three responsive addresses in the same /24 (its *representatives*) from all vantage points, then keep only the ten with the lowest RTTs to geolocate the target. The original paper used 400 PlanetLab nodes and got a median error of 208 km using 2 % of the vantage points, against 231 km with all of them.
 
-**The idea still works, even better than before.** With all 10,000 vantage points, the median error is 8 km. Even a single vantage point, the one with the lowest RTT to the representatives, places 62 % of the targets within 10 km, against 52 % with all vantage points. What matters is having a vantage point nearby, not how many you have. When we remove, for each target, every vantage point closer than 40 km (roughly, the same city), the median error goes from 8 km to 120 km, and the share of targets within 40 km drops from 73 % to 6 %.
+**The idea still works, even better than before.** With all 10,000 vantage points, the median error is 8 km. Even a single vantage point, the one with the lowest RTT to the representatives, places 62 % of the targets within 10 km, against 52 % with all vantage points. Having a vantage point nearby matters more than how many you have. When we remove, for each target, every vantage point closer than 40 km (roughly, the same city), the median error goes from 8 km to 120 km, and the share of targets within 40 km drops from 73 % to 6 %.
 
 **The scaling does not.** Every vantage point still has to ping three representatives for every /24. The original authors' vantage points sent 500 packets per second. On RIPE Atlas, an anchor sends 200 to 400 packets per second on average, and a probe 4 to 12. So the algorithm cannot be deployed on RIPE Atlas as it is.
 
@@ -51,7 +51,7 @@ We changed it to run in two steps. First, a small set of vantage points spread o
 
 The street level paper adds *landmarks*: websites of businesses, universities or government offices that are hosted on site, so their address on a map is also the server's location. It works in three tiers. Tier 1 runs CBG, with a speed of 4/9 c instead of 2/3 c, as in the original paper. Tier 2 samples points in that region, looks up nearby places with a website on a mapping service, and keeps those that pass tests for being locally hosted (zip code matches, no CDN, not listed in several zip codes). Traceroutes from vantage points to each landmark and to the target then give a delay between the two, and a new, smaller region. Tier 3 repeats this with a finer grid and maps the target to the landmark with the smallest delay.
 
-Because each vantage point needs a traceroute to every landmark (a median of 111 per target), we could not use all RIPE Atlas probes here: the vantage points are the 723 anchors, and tiers 2 and 3 only use the 10 closest to each target. In this setup, the median error is **28 km, against 29 km for the tier 1 CBG alone** (anchors only, at 4/9 c, so not the same setup as the 8 km above), and 690 m in the original paper. That is about 40 times worse. Two things explain it.
+Because we need a traceroute from each vantage point to every landmark (a median of 111 per target), we could not use all RIPE Atlas probes here: the vantage points are the 723 anchors, and tiers 2 and 3 only use the 10 closest to each target. In this setup, the median error is **28 km, against 29 km for the tier 1 CBG alone** (anchors only, at 4/9 c, so not the same setup as the 8 km above), and 690 m in the original paper. That is about 40 times worse, for two reasons.
 
 **Most targets have no landmark at street level.** Only 65,325 of the 2,584,527 candidate websites passed the locally hosted tests (2.5 %). For 46 targets we found no landmark at all.
 
@@ -61,7 +61,7 @@ Because each vantage point needs a traceroute to every landmark (a median of 111
 
 Only 28 % of targets have a landmark within 1 km, which caps how many the landmark step can place at street level, since the last step maps the target onto a landmark. At city level the picture is better: 76 % of targets have a landmark within 40 km.
 
-**The closest delay does not point to the closest landmark.** The technique relies on the measured delays keeping the same order as the real distances. Across targets, the median correlation (Pearson) between the two is 0.08, so almost none. The original authors explained the property by the paths sharing most of their links. Even for targets with at least two landmarks in the same AS, the correlation is only 0.39, and 0.19 in the same BGP prefix.
+**The smallest delay does not lead to the closest landmark.** The technique relies on the measured delays keeping the same order as the real distances. Across targets, the median correlation (Pearson) between the two is 0.08, so almost none. The original authors explained the property by the paths sharing most of their links. Even for targets with at least two landmarks in the same AS, the correlation is only 0.39, and 0.19 in the same BGP prefix.
 
 Part of the problem is the delay itself. It is computed by subtracting RTTs to the last router the two traceroutes share, but without knowing the reverse paths this is not reliable. For half of the targets, at least 28 % of the landmarks get a negative delay, which can't be used.
 
@@ -102,7 +102,7 @@ Paper in Open Access: https://hal.science/hal-04215113/document
 
 Source code of the evaluation section: https://github.com/dioptra-io/geoloc-imc-2023
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @inproceedings{darwich2023replication,

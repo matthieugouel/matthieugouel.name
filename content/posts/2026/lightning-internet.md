@@ -12,21 +12,21 @@ When lightning hits within 3 km of a home, the chance that its internet connecti
 
 <!--more-->
 
-## Two datasets that were never meant to meet
+## Two open datasets
 
 **RIPE Atlas** is a network of small measurement devices ("probes") that volunteers plug into their home routers. Each probe keeps a connection open to a RIPE Atlas controller, and RIPE publishes a log of every time that connection goes up or down. With thousands of probes logging since 2010, this is one of the best public records of when home internet connections drop.
 
 **Lightning location networks** record each stroke with its time (to the microsecond), its position (often to a few hundred metres) and its peak current. Most of this data is commercial, but the Finnish Meteorological Institute publishes stroke-level data for the whole Nordic and Baltic region as open data, and the Swedish SMHI does the same for Sweden.
 
-Put the two together and you can ask a simple question: when lightning strikes near a probe, does the probe disconnect?
+With both, I can check whether a probe disconnects when lightning strikes near it.
 
 That storms take home connections down is not new. ThunderPing pinged US home addresses during severe-weather alerts for eight years, and [Residential links under the weather](https://doi.org/10.1145/3341302.3342084) (SIGCOMM 2019) showed that thunderstorms cause more dropouts than heavy rain for every link type. But its weather came hourly from the nearest airport, its failures were seen every 11 minutes, and the paper leaves the cause open: wind, power cuts, or lightning. Stroke-level lightning data and a probe that logs its disconnects to the second allow a much closer look.
 
-## The idea: line every strike up at zero
+## Lining every strike up at zero
 
 A single disconnect during a storm proves nothing. Connections drop all the time, and storms come with rain, wind and power cuts. So instead of looking at storms one by one, I took every time a ground stroke landed near a probe after at least an hour without any. I call that an *episode*. Then I lined all the episodes up so that the stroke is at time zero, and counted disconnects before and after.
 
-Between 2012 and 2026, in 54–72° N, 2.5–33.5° E, there are 34,298 such episodes within 3 km of a home probe (2,110 different probes), and many more at larger distances. Here they all are at once:
+Between 2012 and 2026, in 54–72° N, 2.5–33.5° E, there are 34,298 such episodes within 3 km of a home probe (2,110 different probes), and many more at larger distances. The animation below stacks them all.
 
 ![Every strike within 10 km of a home probe, stacked on the centre](/img/lightning-internet/composite.webp)
 
@@ -36,7 +36,7 @@ Before the strike, homes drop at a low, steady rate. After it, the rate jumps, a
 
 ## The 90-second spike
 
-Here is the same data as a plain histogram, with strikes 10–20 km away for comparison:
+Below is the same data as a histogram, with strikes 10–20 km away for comparison.
 
 ![Disconnects per 1000 strikes, per 15 s, around the strike time](/img/lightning-internet/spike.png)
 
@@ -44,9 +44,7 @@ Here is the same data as a plain histogram, with strikes 10–20 km away for com
 
 Within 3 km, the 10 minutes after a strike have **4.3 times** as many disconnects as the hour before (95 % interval 3.8–4.9), and 10.7 times as many as fair weather for the same probes. That is about **10 extra disconnects per 1000 close strikes**. Strikes 10–20 km away barely do anything.
 
-Most of the excess sits in a spike between 75 and 105 seconds. Why would a home go offline 90 seconds after lightning, rather than at once?
-
-It does go offline at once. We just hear about it later. The probe keeps its SSH session to the controller alive by sending a keepalive every 60 seconds (`ServerAliveInterval 60` in the probe software). If the probe or its modem dies at the strike, the controller only notices the silence after one or two missed keepalives:
+Most of the excess sits in a spike between 75 and 105 seconds. The home goes offline at once, and the controller hears about it later. The probe keeps its SSH session to the controller alive by sending a keepalive every 60 seconds (`ServerAliveInterval 60` in the probe software). If the probe or its modem dies at the strike, the controller only notices the silence after one or two missed keepalives:
 
 ![Why the disconnect is logged 60 to 120 seconds after the strike](/img/lightning-internet/keepalive.png)
 
@@ -56,7 +54,7 @@ So the spike is what you would expect from equipment failing *at the instant of 
 
 ## Is it the lightning, or just the storm?
 
-This was the question I worried about most. Lightning comes with strong winds, heavy rain and power cuts, all of which can take a connection down. Here is why I think the lightning itself matters.
+This was the question I worried about most. Lightning comes with strong winds, heavy rain and power cuts, all of which can take a connection down. Four results make me think the lightning itself matters.
 
 **The effect fades with distance.** The closer the strike, the bigger the jump.
 
@@ -70,7 +68,7 @@ This was the question I worried about most. Lightning comes with strong winds, h
 
 *Extra disconnects per 1000 strikes within 3 km, by peak current of the strike.*
 
-**Better-located strikes give a bigger effect.** If the effect were only "a storm is around", it would not care how precisely we know where the stroke landed. It does: strokes located to 0.5 km or better give a ratio of 6.8 at 0–1 km, against 4.1 for the others. So the exact distance to the stroke matters.
+**Better-located strikes give a bigger effect.** If the effect were only "a storm is around", it would not depend on how precisely we know where the stroke landed. It does: strokes located to 0.5 km or better give a ratio of 6.8 at 0–1 km, against 4.1 for the others.
 
 **The spike ignores the wind.** The 90-second spike is the same on calm and gusty storm days (3.6 vs 3.1 per 1000), and it is still there when the close stroke is the only one within 10 km. When I compare near and far homes at the same storm intensity (same stroke density, same gusts), near homes still have 3.6 times the excess of homes 3–10 km away. Without that matching the ratio is 5.4, so about a third of the near/far gap is the storm and the rest is the lightning.
 
@@ -78,17 +76,17 @@ The slower part of the excess, outside the spike, could still partly come from s
 
 ## How do homes fail?
 
-**Fibre doesn't save you.** I expected copper lines (DSL, cable) to be much worse than fibre, because copper carries surges in from outside. They are somewhat worse, but fibre homes are hit too.
+**Fibre homes fail too.** I expected copper lines (DSL, cable) to be much worse than fibre, because copper carries surges in from outside. They are somewhat worse, but fibre homes are hit too.
 
 ![Extra disconnects by access technology](/img/lightning-internet/access.png)
 
 *Extra disconnects per 1000 strikes within 3 km, by access technology (from probe tags and network operator). Lines are 95 % intervals. Wireless is driven by a few probes.*
 
-The strike doesn't need to come down the internet line. It can come in through the power grid, or be induced in the house wiring, and take the router, the modem or the probe down.
+A strike can reach the house without the internet line. It can come in through the power grid, or be induced in the house wiring, and take the router, the modem or the probe down.
 
-**It's equipment, not people.** I thought some disconnects might be people unplugging their gear when a storm comes. If so, there should be fewer at night (people asleep) and reconnects should bunch up at the end of the storm. Neither happens.
+**Unplugging doesn't explain it.** I thought some disconnects might be people unplugging their gear when a storm comes. If so, there should be fewer at night (people asleep) and reconnects should bunch up at the end of the storm. Neither happens.
 
-**It's single homes, not neighbourhood power cuts.** Only 14 % of the post-strike disconnects have a neighbouring probe within 5 km going down at the same time, against 12 % in fair weather. Each home fails on its own.
+**Homes fail one at a time.** Only 14 % of the post-strike disconnects have a neighbouring probe within 5 km going down at the same time, against 12 % in fair weather.
 
 **About half are reboots.** Probes report their uptime. After a close strike, about half of the disconnects come with a probe reboot (power lost, even briefly), against about a quarter in fair weather. The other half keep running but lose their link: the modem or the line went down.
 

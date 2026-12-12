@@ -4,7 +4,7 @@ date: "2022-01-01"
 tags: ["research", "paper", "ccr2022", "cores2022"]
 ---
 
-To map the internet, you trace the routes that packets take from a few machines to every block of addresses. Tracing from more places finds more of the map, but much of the work gets repeated. Zeph is an algorithm that learns, cycle after cycle, which destinations each machine should trace, and Iris is the open-source platform that runs the traces. From five cloud machines tracing every load-balanced path, Zeph's tenth 15-hour cycle found 3.3 million router addresses and 19.9 million links between them, about three times as many addresses and ten times as many links as one cycle of CAIDA's Ark platform over the same number of /24 prefixes (12 million). When both trace single paths on equal terms, Zeph's learning alone finds 18 % more nodes and 42 % more links. The paper was published in ACM SIGCOMM Computer Communication Review in January 2022.
+To map the internet, you trace the routes that packets take from a few machines to every block of addresses. Tracing from more places finds more of the map, but much of the work gets repeated. Zeph is an algorithm that learns, cycle after cycle, which destinations each machine should trace, and Iris is the open-source platform that runs the traces. From five cloud machines tracing every load-balanced path, Zeph found, in its tenth 15-hour cycle, 3.3 million router addresses and 19.9 million links between them, about three times as many addresses and ten times as many links as one cycle of CAIDA's Ark platform over the same number of /24 prefixes (12 million). When both trace single paths from the same machines, Zeph finds 18 % more nodes and 42 % more links than Ark's way of splitting the work. The paper was published in ACM SIGCOMM Computer Communication Review in January 2022.
 
 ![How Zeph builds the next cycle of probing](/img/ccr-zeph-iris/zeph-loop.webp)
 
@@ -25,13 +25,13 @@ Ark's answer is to spread the /24 prefixes uniformly at random over its agents, 
 Most routing in the internet is fairly stable, so what an agent found last cycle is a good guide to what it will find next cycle. But routes do change, so some probing has to keep trying new things. That is the classic trade-off of reinforcement learning, and Zeph handles it in two steps at the start of every cycle:
 
 - **Exploitation.** Zeph takes the results of the previous cycle, for the agents that are still available. Many links were found by several agents, or several times by the same one. Zeph ranks each agent's prefixes by how much they added to link discovery, using the Disk-Friendly Greedy algorithm of Cormode et al. (a fast approximation of greedy set cover for large datasets), and keeps a small set of prefixes that together still cover the links of the previous cycle. Prefixes that add little or nothing to that cover are dropped.
-- **Exploration.** The rest of each agent's budget goes to random prefixes taken from all the routed /24 prefixes seen in Route Views. A fraction ε of every budget is always kept for exploration (ε = 0.1 in the experiments). Unlike Ark, the same prefix can go to several agents: this is *unconstrained random allocation*.
+- **Exploration.** The rest of each agent's budget goes to random prefixes taken from all the routed /24 prefixes seen in Route Views. A fraction ε of every budget is always kept for exploration (ε = 0.1 in the experiments). Unlike in Ark, the same prefix can go to several agents, which we call *unconstrained random allocation*.
 
 An agent that joins gets a full set of exploration prefixes. An agent that leaves simply drops out of the next cycle. Zeph only counts ICMP Time Exceeded replies, since the goal is to map routers, not end hosts. A link with an unanswered hop on one side, (a, null) or (null, b), also counts as a link.
 
 ## Iris, the platform underneath
 
-Zeph does not send packets itself. It asks Iris to, through a REST API. Iris was built to run any measurement that needs agents spread around the world. At publication it offered Diamond-Miner, Yarrp and Ping, and works with IPv4 and IPv6.
+Zeph does not send packets itself. It asks Iris to, through a REST API. Iris was built to run any measurement that needs agents spread around the world. At publication it offered Diamond-Miner, Yarrp and Ping, and it worked with IPv4 and IPv6.
 
 ![Iris architecture](/img/ccr-zeph-iris/iris-architecture.png)
 
@@ -47,11 +47,11 @@ We ran all experiments from five agents on the EdgeNet platform, hosted in Googl
 
 The first experiment compares allocation strategies on equal terms. Four strategies ran side by side for 10 cycles (Zeph, exploitation with Ark-style constrained random exploration, and constrained and unconstrained random allocation alone) in August 2021, from the same agents, each agent tracing single paths with Yarrp towards 2.4 million of the 11.9 million routed /24 prefixes per cycle, at 100,000 packets per second. A cycle took about 15 minutes.
 
-After ten cycles, Zeph found **18 % more nodes and 42 % more links** than Ark's constrained random allocation. Exploration alone was not enough. Unconstrained random allocation on its own did worse: the constrained one found 12 % more nodes and 6 % more links, at every cycle. It is exploitation and unconstrained exploration together that make the difference.
+After ten cycles, Zeph found **18 % more nodes and 42 % more links** than Ark's constrained random allocation. Exploration alone was not enough. Unconstrained random allocation on its own did worse than the constrained one, which found 12 % more nodes and 6 % more links at every cycle. Zeph's gain comes from combining exploitation with unconstrained exploration.
 
 ## A map in 15 hours
 
-The second experiment lets Zeph and Iris run at full capacity. From 22 to 28 January 2022, Zeph ran 10 cycles of multipath route traces with Diamond-Miner, which also finds the paths that load balancers split traffic over. Each agent got a budget of 2.4 million of the 12 million routed /24 prefixes from Route Views per cycle, probed at 100,000 packets per second. A cycle took 10 hours 12 minutes at cycle 1 and about 15 hours 15 minutes at cycle 10.
+In the second experiment, Zeph and Iris ran at full capacity. From 22 to 28 January 2022, Zeph ran 10 cycles of multipath route traces with Diamond-Miner, which also finds the paths that load balancers split traffic over. Each agent got a budget of 2.4 million of the 12 million routed /24 prefixes from Route Views per cycle, probed at 100,000 packets per second. A cycle took 10 hours 12 minutes at cycle 1 and about 15 hours 15 minutes at cycle 10.
 
 From cycle 1 to cycle 10, the number of nodes found per cycle grew by 57 % (1.2 million more) and the number of links by 90 % (9.4 million more). One agent crashed during cycle 4, which cut the links found in that cycle, but Zeph adapted and discoveries went up again in cycle 5.
 
@@ -67,7 +67,7 @@ We then compared the tenth cycle with CAIDA's public Ark dataset (Table 1 in the
 
 Over the same number of prefixes, Zeph and Iris took 20 % less time than Ark (15 h 15 against 19 h 12) and found 3,288,325 nodes and 19,890,422 links, against 1,009,738 and 2,087,903. To send as many probes as Zeph, Ark needs 45 days. It then finds 10 % more nodes than one Zeph cycle, but about half the links.
 
-## Probing half the prefixes
+## Smaller probing budgets
 
 Next, we asked how much each agent can cut its budget before losing much of the map. In August 2021 we ran Zeph for 10 cycles with each agent probing 10 %, 25 %, 50 % or 75 % of the routed /24 prefixes, plus an exhaustive run in which every agent probed all of them (single-path Yarrp, 100,000 packets per second).
 
@@ -79,14 +79,14 @@ With half the prefixes, Zeph found 98 % of the nodes and 95 % of the links of th
 
 ## What does exploitation keep?
 
-Looking closer at the 25 % run, the prefixes kept by exploitation found more and more over time: from 739k nodes in cycle 2 to 921k in cycle 10 (+25 %), and from 1.2M to 1.9M links (+48 %). Exploitation accounted for most of what was found: 95 % of the nodes and 90 % of the links.
+In the 25 % run, the prefixes that exploitation kept found more each cycle, from 739k nodes in cycle 2 to 921k in cycle 10 (+25 %), and from 1.2M to 1.9M links (+48 %). Exploitation accounted for 95 % of the nodes and 90 % of the links found.
 
-What surprised us is how little budget it needed. Exploitation was allowed up to 90 % of each budget, but the prefixes it kept filled only about 10 %. We read this as a sign of how redundant internet paths are, and left finding the best value of ε for future work.
+We were surprised by how little budget it needed. Exploitation was allowed up to 90 % of each budget, but the prefixes it kept filled only about 10 %. We read this as a sign of how redundant internet paths are, and left finding the best value of ε for future work.
 
 ## Limits
 
 - **Five vantage points, all in one cloud.** Every result comes from five Google Cloud agents. They used the standard network tier, which hands packets to the public internet as early as possible rather than carrying them on Google's own network.
-- **The Ark comparison compares two systems.** Zeph traced multipath routes from 5 agents, while Ark traces single paths from more than 110 vantage points. The single-path experiment, run from the same agents, is the one that isolates the allocation strategy.
+- **The Ark comparison is between two different systems.** Zeph traced multipath routes from 5 agents, while Ark traces single paths from more than 110 vantage points. The single-path experiment, run from the same agents, is the one that isolates the allocation strategy.
 - **One run per experiment.** Each experiment is a single 10-cycle run. The paper reports no repetitions and no variance.
 - **IPv4 only.** Iris already supports IPv6, but extending Zeph to IPv6 is future work.
 
@@ -107,7 +107,7 @@ Source code of Iris: https://github.com/dioptra-io/iris
 Source code of Zeph: https://github.com/dioptra-io/zeph
 Source code of the evaluation section of the paper: https://github.com/dioptra-io/zeph-evaluation
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @article{10.1145/3523230.3523232,

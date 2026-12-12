@@ -4,11 +4,11 @@ date: "2021-09-14"
 tags: ["research", "paper", "tma2021"]
 ---
 
-Many research papers look up where IP addresses are with MaxMind, a geolocation database that publishes a new snapshot every week, and very few say which snapshot they used. We found that it matters. Between two snapshots taken less than three months apart, up to 22 % of addresses move by more than 40 km, the size of a metropolitan area. When we redid a published study on router geolocation, the snapshot closest to the original gave a median error of 167 km in our reproduction, and almost every other snapshot from its measurement period gave 40 to 57 km. We presented this work at TMA 2021, held online.
+Many research papers look up where IP addresses are with MaxMind, a geolocation database that publishes a new snapshot every week, and very few say which snapshot they used. Between two snapshots taken less than three months apart, up to 22 % of addresses move by more than 40 km, the size of a metropolitan area. When we redid a published study on router geolocation, the snapshot closest to the original gave a median error of 167 km in our reproduction, and almost every other snapshot from its measurement period gave 40 to 57 km. We presented this work at TMA 2021, held online.
 
 ![Weekly snapshots of the same geolocation database disagree](/img/tma-geoloc-stability/snapshots.webp)
 
-*An illustration, not data. Each dashed circle has a 40 km radius, around where week 1 puts an address. In later weekly snapshots, some addresses jump far away (orange), some disappear from the database (?), and some appear that week 1 did not have. Both kinds of change, movement and coverage, are what we measured across real MaxMind snapshots.*
+*An illustration, not data. Each dashed circle has a 40 km radius, around where week 1 puts an address. In later weekly snapshots, some addresses jump far away (orange), some disappear from the database (?), and some appear that week 1 did not have. We measured both kinds of change, movement and coverage, across real MaxMind snapshots.*
 
 <!--more-->
 
@@ -53,7 +53,7 @@ To see what picking one snapshot over another does to a study, we compared all p
 
 **Movement.** For the median pair of snapshots less than three months apart, 15 % of end-user addresses move by at least 40 km. The paper reports up to 22 % within a three-month window. More than six months apart, 28 % of end users, 8 % of servers and 18 % of routers move by more than 40 km. End users move the most. Moves of more than 1,000 km are rare, under 5 % of addresses in every class.
 
-A 40 km move can take an address out of its metropolitan area. So the answer of a city-level study can depend on the week its snapshot was downloaded.
+A 40 km move can take an address out of its metropolitan area. So the result of a city-level study can depend on the week its snapshot was downloaded.
 
 ## Does it change published results?
 
@@ -67,7 +67,7 @@ The ground truth was collected and validated between May 2016 and September 2017
 
 The median error goes from 167 km with the reference to between 57 km and 40 km with the snapshots at the 5th to 100th percentiles. The most different snapshot was taken only two months after the reference. The 5th percentile one was taken a month later, the 25th percentile one nine months later. So MaxMind did not simply get better over time for these routers. The reference snapshot is the outlier: almost every other snapshot from the period lands between 40 and 57 km. The median is also fragile here, because the reference distribution is nearly flat between 40 and 100 km (46 % to 49 % of routers), so moving a few percent of addresses shifts it a lot.
 
-This touches one of the study's conclusions. From the original figure we read that the paid version of MaxMind has a median error between 30 and 40 km. With several other free snapshots from the measurement period, the median error is 40 to 57 km, close to the paid version. So "the paid version is more accurate than the free one" depends on which free snapshot you compare against.
+This affects one of the study's conclusions. From the original figure we read that the paid version of MaxMind has a median error between 30 and 40 km. With several other free snapshots from the measurement period, the median error is 40 to 57 km, close to the paid version. So "the paid version is more accurate than the free one" depends on which free snapshot you compare against.
 
 Coverage changes too. The study only counts routers that MaxMind places in a city. Among snapshots less than three months from the reference, 30 % differ from it by more than 10 % of the addresses. Further apart, the difference reaches 30 %. With a different snapshot, the study would have measured its accuracy on a noticeably different set of routers.
 
@@ -75,7 +75,7 @@ Coverage changes too. The study only counts routers that MaxMind places in a cit
 
 We don't know why the locations change. MaxMind's methods are proprietary, so some changes may be real (an address block reassigned somewhere else) and others artefacts of how the database is built. We only studied IPv4 and the free version of MaxMind, and most results here are on 2019 snapshots. The ten-year study is in the [technical report](https://arxiv.org/abs/2107.03988).
 
-## What should researchers do?
+## What the paper recommends
 
 - **Say which snapshot you used**, with its date, or how you did the lookups.
 - **Look up addresses when you measure them**, for example through an API, instead of with one snapshot for a long campaign.
@@ -92,7 +92,7 @@ Technical report: https://arxiv.org/abs/2107.03988
 
 {{< youtube lz0nf-bdrF4 >}}
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @inproceedings{tma21geostable,

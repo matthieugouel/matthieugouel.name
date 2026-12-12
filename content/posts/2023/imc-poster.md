@@ -14,13 +14,13 @@ Measurement platforms like RIPE Atlas collect hundreds of millions of traceroute
 
 ## Why build this?
 
-Traceroute datasets keep growing, and everyday questions about them ("what is the minimum RTT between these two hosts?", "which traceroutes cross this AS?") take time to answer at that scale. We also want to build *reactive* measurements, where the results of past traceroutes decide which ones to run next. That needs fast queries over a lot of history.
+Traceroute datasets keep growing, and everyday questions about them ("what is the minimum RTT between these two hosts?", "which traceroutes cross this AS?") take time to answer at that scale. We also want to build *reactive* measurements, where we pick the next traceroutes from the results of past ones. For that we need fast queries over a lot of history.
 
-Large operators and platforms already process billions of traceroutes with proprietary systems like BigQuery. The goal is not to beat them, but to give the research community something open and free that runs on hardware a research group already has.
+Large operators and platforms already process billions of traceroutes with proprietary systems like BigQuery. We want to give the research community something open and free that runs on hardware a research group already has.
 
 ## Two kinds of queries
 
-What we usually compute on traceroutes, like the RTT between a source and a destination, or AS-level paths to study specific networks such as Tier 1s or CDNs, falls into two types of queries:
+Most of what we compute on traceroutes, like the RTT between a source and a destination, or AS-level paths to study specific networks such as Tier 1s or CDNs, falls into two types of queries:
 
 - **Aggregate queries** summarise the data, for example the minimum RTT over a set of traceroutes.
 - **Predicate queries** return only the traceroutes that meet a condition, for example the ones that cross a particular AS.
@@ -31,34 +31,34 @@ Traceroute data is written once and never modified, so we wanted a database buil
 
 ## One row per reply
 
-ClickHouse stores data by column, so the schema has one row per reply to a traceroute probe. Each row holds the fields of that probe and its ICMP reply (the probe's TTL, the address that replied, the RTT, and so on), plus the fields that identify the traceroute it belongs to, such as the flow identifier and the timestamp:
+ClickHouse stores data by column, so the schema has one row per reply to a traceroute probe. Each row holds the fields of that probe and its ICMP reply (the probe's TTL, the address that replied, the RTT, and so on), plus the fields that identify the traceroute it belongs to, such as the flow identifier and the timestamp.
 
 ![A traceroute stored as one row per reply](/img/imc-metatrace/schema.png)
 
 *Each reply becomes one row (a subset of the columns in the released code). The flow is the probe's ports and protocol, and it separates the paths of a load-balanced traceroute.*
 
-Traceroute tools send TTL-limited probes and typically get ICMP replies back, so their results can be stored this way. And a predicate query only needs to load the columns it tests. To bring in other datasets, we also released [pantrace](https://github.com/dioptra-io/pantrace), which converts between common traceroute formats, including the MetaTrace one.
+Traceroute tools send TTL-limited probes and typically get ICMP replies back, so their results can be stored this way. A predicate query then loads only the columns it tests. To bring in other datasets, we also released [pantrace](https://github.com/dioptra-io/pantrace), which converts between common traceroute formats, including the MetaTrace one.
 
 ## Making it fast
 
 ClickHouse reads data in blocks of rows, ordered by the table's *sorting key*. A good sorting key means fewer blocks to read and better compression. The main table is sorted by (source, destination, timestamp).
 
-A table has only one sorting key, so it can't be ordered for every predicate. MetaTrace gets around this with ClickHouse **materialized views**: a table built from the result of a query, here sorted by (predicate, source, destination, timestamp). The predicate can be a set of columns, or the result of an aggregate query per traceroute. The matching traceroutes end up next to each other, and ClickHouse's index on the sorting key points the query straight at the blocks that hold them (the animation above). The query then uses the matching keys to fetch the full traceroutes from the main table, again through its index. In the released code, these sorted copies are implemented as ClickHouse projections. They do cost disk space, an increase the poster calls reasonable since the views are sorted and compress well; even with them, MetaTrace takes 25 % less space than the compressed JSON source data.
+A table has only one sorting key, so it can't be ordered for every predicate. MetaTrace gets around this with ClickHouse **materialized views**, tables built from the result of a query, here sorted by (predicate, source, destination, timestamp). The predicate can be a set of columns, or the result of an aggregate query per traceroute. The matching traceroutes end up next to each other, and ClickHouse's index on the sorting key points the query straight at the blocks that hold them (the animation above). MetaTrace then fetches the full traceroutes from the main table with the matching keys, again through its index. In the released code, these sorted copies are implemented as ClickHouse projections. They do cost disk space. The poster calls the increase reasonable because the views are sorted and compress well, and even with them MetaTrace takes 25 % less space than the compressed JSON source data.
 
-To attach metadata such as the AS number or the location of an IP address, MetaTrace uses ClickHouse **dictionaries**: a radix tree that maps IP prefixes to values. The tree can be parameterised by date, so each traceroute gets the metadata that was valid when it was run.
+To attach metadata such as the AS number or the location of an IP address, MetaTrace uses ClickHouse **dictionaries**, radix trees that map IP prefixes to values. The tree can be parameterised by date, so each traceroute gets the metadata that was valid when it was run.
 
 ## How fast is it?
 
-We tested MetaTrace on 202 million traceroutes from one day of RIPE Atlas:
+We tested MetaTrace on 202 million traceroutes from one day of RIPE Atlas.
 
 ![Query time of MetaTrace against alternatives](/img/imc-metatrace/speedups.png)
 
 *Query time relative to MetaTrace on 202 million RIPE Atlas traceroutes, log scale. The predicate query selects traceroutes by reply IP address. On the aggregate query, MetaTrace and plain ClickHouse both take 11 seconds.*
 
 - **Predicate queries**: selecting the traceroutes by reply IP address is 552 times faster than with a multiprocessed Rust program, and 3.4 times faster than the same data in ClickHouse without MetaTrace's optimizations.
-- **Aggregate queries** are 62 times faster than the Rust program. MetaTrace processes the 202 million traceroutes in 11 seconds. Plain ClickHouse takes the same 11 seconds here, since it uses the same sorting key: the materialized views only help predicate queries.
+- **Aggregate queries** are 62 times faster than the Rust program. MetaTrace processes the 202 million traceroutes in 11 seconds. Plain ClickHouse takes the same 11 seconds here because it uses the same sorting key, and the materialized views only help predicate queries.
 - **Storage** is 25 % smaller than the compressed JSON source data.
-- **Memory**: queries never need more than 1.6 GB (the aggregate query), and predicate queries stay under 80 MB. Loading the data peaks at about 5 GB.
+- **Memory** peaks at 1.6 GB, on the aggregate query, and predicate queries stay under 80 MB. Loading the data peaks at about 5 GB.
 - **Loading** the day into ClickHouse takes about an hour, the time of about six Rust queries, so it pays off once you run more than a handful of queries.
 
 Performance scales linearly with the amount of data. On a single server, a predicate query over 6 years and 6 billion CAIDA Ark traceroutes takes 240 seconds.
@@ -77,7 +77,7 @@ Technical report: https://hal.science/hal-04198068
 
 Source code of MetaTrace: https://github.com/dioptra-io/metatrace
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @inproceedings{gouel2023poster,

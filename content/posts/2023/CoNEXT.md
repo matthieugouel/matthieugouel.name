@@ -4,7 +4,7 @@ date: "2023-12-08"
 tags: ["research", "workshop", "conext2023"]
 ---
 
-High-speed versions of ping and traceroute, like ZMap and Yarrp, let one machine send 100,000 packets per second or more into the Internet. We measured what happens to traceroute results when you probe faster. Routers protect themselves by answering only so many probes per second, so more of them stay silent: going from 100 to 100,000 packets per second, the share of traceroute hops (destination, TTL pairs) that never got an answer in five rounds rose from 25 % to 31 % in IPv4, and in IPv6 from 44 % to 59 % at only 15,000 packets per second. We argue that triggering this protection is a sign that the probing is too fast to be ethical. We presented this work at the CoNEXT 2023 Student Workshop in Paris.
+High-speed versions of ping and traceroute, like ZMap and Yarrp, let one machine send 100,000 packets per second or more into the Internet. We measured what happens to traceroute results when you probe faster. Routers protect themselves by answering only so many probes per second, so more of them stay silent. Going from 100 to 100,000 packets per second, the share of traceroute hops (destination, TTL pairs) that never got an answer in five rounds rose from 25 % to 31 % in IPv4, and in IPv6 from 44 % to 59 % at only 15,000 packets per second. We argue that triggering this protection is a sign that the probing is too fast to be ethical. We presented this work at the CoNEXT 2023 Student Workshop in Paris.
 
 ![Probing faster than a router's rate limit](/img/conext-ethical-probing/rate-limit.webp)
 
@@ -30,7 +30,7 @@ Counted as stars, going from 100 to 100,000 pps gives about 14 % more stars in I
 
 ## Would the usual metrics notice?
 
-Not really. Averaged over the five IPv4 rounds, run with Yarrp, the number of stars stays flat up to 10,000 pps and rises sharply above it, but the numbers of distinct interfaces and ASes discovered barely move:
+Averaged over the five IPv4 rounds, run with Yarrp, the number of stars stays flat up to 10,000 pps and rises sharply above it, while the numbers of distinct interfaces and ASes discovered barely move.
 
 ![Stars, interfaces and ASes across probing rates](/img/conext-ethical-probing/stars-vs-rate.png)
 
@@ -44,11 +44,11 @@ The question is whether the benefits of probing fast outweigh the risks enough t
 
 We propose a concrete answer for high-speed probing: **if it triggers ICMP rate limiting, it is high-rate**. Rate limiting exists to defend routers, so triggering it may mean we are overloading the network or a device, or at least probing above the rate an operator meant to allow. Even when the router itself is fine, the lost replies can degrade other people's measurements too, such as those of other researchers and network administrators.
 
-And if an interface has no rate limit configured? We recommend scheduling probes so that no interface receives more than a set number of packets per second. That threshold could vary per interface and per operator. The paper suggests that 50 pps might be a conservative upper bound. It cites [prior work by some of us](/posts/2020/pam/) (Vermeulen et al., PAM 2020) for two points: very few interfaces rate limit at that rate, and it should cost routers a negligible amount of CPU.
+When an interface has no rate limit configured, we recommend scheduling probes so that no interface receives more than a set number of packets per second. That threshold could vary per interface and per operator. The paper suggests that 50 pps might be a conservative upper bound. It cites [prior work by some of us](/posts/2020/pam/) (Vermeulen et al., PAM 2020) for two points: very few interfaces rate limit at that rate, and it should cost routers a negligible amount of CPU.
 
-## What this paper is and isn't
+## What the paper covers
 
-It is a two-page workshop paper meant to raise awareness. It doesn't build an ethical prober; instead, it opens the discussion on what one should respect. The measurements cover 10,000 destinations, and the 50 pps bound comes from prior work rather than from new experiments.
+It is a two-page workshop paper meant to raise awareness and open the discussion on what an ethical prober should respect. The measurements cover 10,000 destinations, and the 50 pps bound comes from prior work rather than from new experiments.
 
 ---
 
@@ -60,7 +60,7 @@ Paper in Open Access: https://dl.acm.org/doi/pdf/10.1145/3630202.3630232
 
 Earlier French paper on the same topic, presented at CoRes 2023 (Gouel et al.): https://hal.science/hal-04090683v1/document
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @inproceedings{rimlinger2023probe,

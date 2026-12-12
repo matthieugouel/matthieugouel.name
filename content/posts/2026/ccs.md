@@ -12,9 +12,9 @@ A regular member of an Internet exchange point can steal traffic meant for anoth
 
 <!--more-->
 
-## Route servers, in one paragraph
+## How IXP route servers work
 
-At an Internet exchange point (IXP), hundreds of networks plug into the same switch to exchange traffic. Instead of setting up a BGP session with every other member, most of them use one session with the IXP's **route server**, which collects everyone's routes and passes them on. Route servers also let members choose who gets their routes, with BGP communities. `0:ASN` means "don't send this to that network", and `0:RS` combined with `RS:ASN` means "send it only to that network". These communities are very widely used.
+At an Internet exchange point (IXP), hundreds of networks plug into the same switch to exchange traffic. Instead of setting up a BGP session with every other member, most of them use one session with the IXP's **route server**, which collects everyone's routes and passes them on. Route servers also let members choose who gets their routes, with BGP communities. `0:ASN` means "don't send this to that network", and `0:RS` combined with `RS:ASN` means "send it only to that network". These communities are widely used.
 
 Route servers also run the usual filters: IRR checks, RPKI origin validation, prefix length limits, bogon filters. Every attack below gets through all of them (the subprefix ones only where the ROA allows more specifics).
 
@@ -22,7 +22,7 @@ Route servers also run the usual filters: IRR checks, RPKI origin validation, pr
 
 Say the route server has two routes to a prefix, and the best one excludes you. A route server that keeps a single best route would then send you nothing at all, even though the second route was fine for you. This is called *path hiding*. RFC 7947 described fixes in 2016. One of them is for the route server to pick a best route *separately for each member*, after applying the exclusions. One IXP told us its members had asked for exactly this, after a large transit provider's selective announcements left them with no route to some prefixes.
 
-The side effect is that several routes to the same prefix can now coexist at the route server, each one going to a different set of members. An attacker can use that in two ways:
+As a side effect, several routes to the same prefix can now coexist at the route server, each one going to a different set of members. An attacker can use that in two ways:
 
 - **Excluded peers.** When the victim excludes some peers, the attacker announces the same prefix only to those peers (the animation above). The only route they get from the route server now goes through the attacker, and nobody else sees a change.
 - **Shorter AS path.** When the victim's route reaches the route server with a long AS path (it crosses at least two other networks before reaching the route server, or the victim prepends), the attacker announces the same prefix with the shorter path `[A, V]`. The origin is still V, so RPKI says the route is valid. Members that break ties on AS-path length pick the attacker's route.
@@ -35,9 +35,9 @@ IXPs typically run at least two route servers for redundancy, and members typica
 
 ![One malicious route per route server](/img/ccs-ixp-hijacks/two-route-servers.png)
 
-*Through one route server, the attacker sends a more specific /24 to the members that would not leak it to a collector. Through the other, it sends the same /24 tagged NO_EXPORT to the members that would leak it and honour NO_EXPORT: they use the route but don't pass it on.*
+*Through one route server, the attacker sends a more specific /24 to the members that would not leak it to a collector. Through the other, it sends the same /24 tagged NO_EXPORT to the members that would leak it and honour NO_EXPORT, so they use the route but don't pass it on.*
 
-The second half is the subprefix + NO_EXPORT attack from *Global BGP attacks that evade route monitoring* (Birge-Lee et al., PAM 2025). At an IXP you can't read the documentation of hundreds of peers to find out who honours NO_EXPORT, so we measured it instead: announce a test prefix with and without the community, ping 5 million addresses, and see which peers' customers lose their route. Splitting the attack over two route servers reaches far more members than the NO_EXPORT half alone: 41 % to 51 % of the peers that receive it, against 6 % to 15 %.
+The second half is the subprefix + NO_EXPORT attack from *Global BGP attacks that evade route monitoring* (Birge-Lee et al., PAM 2025). At an IXP you can't read the documentation of hundreds of peers to find out who honours NO_EXPORT, so we measured it. We announced a test prefix with and without the community, pinged 5 million addresses, and checked which peers' customers lost their route. Splitting the attack over two route servers reaches 41 % to 51 % of the peers that receive it, against 6 % to 15 % for the NO_EXPORT half alone.
 
 ## Staying invisible
 
@@ -48,7 +48,7 @@ Detection systems look in two places, and these attacks avoid both.
 
 ## Trying it for real
 
-We ran the experiments at three large IXPs, two in Europe and one in the Americas, between January and April 2026. We ran them with [nxthdr](/posts/2025/nxthdr/), the non-profit platform for Internet research and education I started. This is exactly the kind of work it was built for: research that needs a real network, joining real IXPs as a regular member. At each IXP we got VMs on the IXP LAN with the usual paperwork: a legal entity, an ASN and an AS-SET. At one IXP, the only check on our AS-SET was that it be "up to date". At the other two we went through a contact, but nothing we used needed privileged access. To pass the IRR filters, we simply added the victim's ASN to the attacker's AS-SET. We own two ASNs and a /23, so one VM played the victim and the other the attacker, and we only ever hijacked our own prefix. All three IXPs implement path-hiding mitigation, and every attack worked at all three.
+We ran the experiments at three large IXPs, two in Europe and one in the Americas, between January and April 2026. We ran them with [nxthdr](/posts/2025/nxthdr/), the non-profit platform for Internet research and education I started. I built it for this kind of research, which needs a real network that joins real IXPs as a regular member. At each IXP we got VMs on the IXP LAN with the usual paperwork: a legal entity, an ASN and an AS-SET. At one IXP, the only check on our AS-SET was that it be "up to date". At the other two we went through a contact, but nothing we used needed privileged access. To pass the IRR filters, we added the victim's ASN to the attacker's AS-SET. We own two ASNs and a /23, so one VM played the victim and the other the attacker, and we only ever hijacked our own prefix. All three IXPs implement path-hiding mitigation, and every attack worked at all three.
 
 Then we measured how far the malicious routes spread, by pinging one responsive address in each of 5 million /24 networks and checking which replies came back through the attacker's interface:
 
@@ -66,11 +66,11 @@ We then looked at the best route for every prefix on the three route servers and
 
 *Prefixes announced at each IXP that meet the conditions of two prior attacks, and of at least one of ours. "Potentially" because a better route elsewhere can still win. At IXP-EU-2 we have no figure for the excluded-peers attack, so 73 % leaves it out.*
 
-Between 73 % and 90 % of prefixes are potentially vulnerable to at least one attack, against at most a third for prior attacks. Some of them are sensitive: hundreds of government websites in the IXPs' own countries sit in vulnerable prefixes, and local users reach them through the IXP.
+Between 73 % and 90 % of prefixes are potentially vulnerable to at least one attack, against at most a third for prior attacks. Some of them are sensitive. Hundreds of government websites in the IXPs' own countries sit in vulnerable prefixes, and local users reach them through the IXP.
 
 ## Catching it at the MAC layer
 
-The attacker's trick, sending traffic back over the IXP switch, also gives it away. Best practice, followed by all three IXPs we tested, is to only let a member's port send frames with its own MAC address. So a victim can ping each peer from its own prefixes, and look at the source MAC address of the replies:
+The attacker's trick, sending traffic back over the IXP switch, also gives it away. Best practice, followed by all three IXPs we tested, is to only let a member's port send frames with its own MAC address. So a victim can ping each peer from its own prefixes, and look at the source MAC address of the replies.
 
 ![Detecting interception with source MAC addresses](/img/ccs-ixp-hijacks/mac-detection.png)
 
@@ -97,7 +97,7 @@ Gabby Rimlinger, Joaquim Pereira, **Matthieu Gouel**, Olivier Fourmaux, Timur Fr
 
 Paper in Open Access: https://hal.science/hal-05728062/document
 
-## How to Cite
+## How to cite
 
 ```bibtex
 @inproceedings{rimlinger2026exploiting,
