@@ -1,5 +1,5 @@
 ---
-title: "Towards a Publicly Available Framework to Process Traceroutes with MetaTrace"
+title: "How do you query billions of traceroutes on one server?"
 date: "2023-10-24"
 tags: ["research", "poster", "imc2023"]
 ---
@@ -66,6 +66,8 @@ Performance scales linearly with the amount of data. On a single server, a predi
 This is a two-page poster abstract. The details of the setup, and the numbers for each query, are in the [technical report](https://hal.science/hal-04198068).
 
 ---
+
+Paper: *Towards a Publicly Available Framework to Process Traceroutes with MetaTrace*
 
 **Matthieu Gouel**, Omar Darwich, Maxime Mouchet, Kevin Vermeulen
 

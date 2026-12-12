@@ -1,5 +1,5 @@
 ---
-title: "Reconciling High Speed Probing with Ethical Probing"
+title: "How fast can you probe before routers stop answering?"
 date: "2023-12-08"
 tags: ["research", "workshop", "conext2023"]
 ---
@@ -36,7 +36,7 @@ Averaged over the five IPv4 rounds, run with Yarrp, the number of stars stays fl
 
 *Mean per IPv4 Yarrp round, relative to 100 pps. Stars go from 15,832 to 18,535. Unique interfaces (15,548 to 15,425) and ASes (2,023 to 2,027) stay flat. Rates are not to scale. Table 1's means give +17 % stars; the paper's introduction reports 14 %.*
 
-Interface and AS counts are the metrics usually used to judge topology discovery, so this degradation goes unnoticed. That is likely because traceroute paths overlap a lot, and because rate limiting lowers an interface's response rate rather than shutting it down, so it still answers some probes.
+Interface and AS counts are the metrics usually used to judge topology discovery, so this degradation goes unnoticed.
 
 ## Where is the line?
 
@@ -51,6 +51,8 @@ When an interface has no rate limit configured, we recommend scheduling probes s
 It is a two-page workshop paper meant to raise awareness and open the discussion on what an ethical prober should respect. The measurements cover 10,000 destinations, and the 50 pps bound comes from prior work rather than from new experiments.
 
 ---
+
+Paper: *Reconciling High Speed Probing with Ethical Probing*
 
 Hugo Rimlinger, Kevin Vermeulen, **Matthieu Gouel**, Olivier Fourmaux, Timur Friedman
 

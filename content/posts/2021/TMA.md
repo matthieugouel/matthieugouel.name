@@ -1,5 +1,5 @@
 ---
-title: "IP Geolocation Database Stability and Implications for Network Research"
+title: "Does the MaxMind snapshot you pick change your results?"
 date: "2021-09-14"
 tags: ["research", "paper", "tma2021"]
 ---
@@ -84,6 +84,8 @@ We don't know why the locations change. MaxMind's methods are proprietary, so so
 MaxMind does not provide its old snapshots, so we offered ours to other researchers on request.
 
 ---
+
+Paper: *IP Geolocation Database Stability and Implications for Network Research*
 
 **Matthieu Gouel**, Kevin Vermeulen, Olivier Fourmaux, Timur Friedman, Robert Beverly
 

@@ -1,5 +1,5 @@
 ---
-title: "Exploiting Vulnerabilities at IXP Route Servers to Perform Stealth BGP Hijacks"
+title: "Can an IXP member hijack traffic without BGP monitors noticing?"
 date: "2026-11-16"
 tags: ["research", "paper", "ccs2026"]
 ---
@@ -92,6 +92,8 @@ We disclosed everything to the three IXPs. All three agreed these are real threa
 One IXP suggested writing a best current practice RFC for full route visibility in looking glasses.
 
 ---
+
+Paper: *Exploiting Vulnerabilities at IXP Route Servers to Perform Stealth BGP Hijacks*
 
 Gabby Rimlinger, Joaquim Pereira, **Matthieu Gouel**, Olivier Fourmaux, Timur Friedman, Pedro Marcos, Ronaldo A. Ferreira, Cristel Pelsser, Kevin Vermeulen
 

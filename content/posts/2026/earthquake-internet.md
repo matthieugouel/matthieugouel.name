@@ -56,8 +56,9 @@ from the epicentre, the last answered ping left 19–26 seconds after the quake 
 after. The slow wave got there at about 25 seconds, so the homes dropped as soon as the shaking hit.
 
 Wellington, 250 km away, went one and a half to three minutes after the quake, much later than the 70 seconds the
-wave takes to get there. The Kaikōura earthquake unzipped about 180 km of faults towards Wellington for over a minute and a
-half, so the city's worst shaking came from much closer, and much later.
+wave takes to get there. The Kaikōura earthquake unzipped about 180 km of
+faults towards Wellington for over a minute and a half, so the city's worst shaking came from much closer, and
+much later.
 
 Four of the six New Zealand probes that dropped had rebooted, so they had lost power. The networks around them
 didn't even notice.
@@ -131,6 +132,9 @@ Turkey and Myanmar went different ways. Turkey's networks stayed up and its traf
 days, while Myanmar lost about half of its traffic and Mandalay and Sagaing were still down two weeks later.
 Morocco dropped 36 % for two hours while every network stayed reachable.
 
+A national chart only moves when the damage hits the place where a country's Internet is concentrated, like Port
+Vila for Vanuatu or the La Guaira coast for Venezuela.
+
 NASA's Black Marble satellite product records the Earth's lights every night at about 01:30, so I looked at the
 same events from space.
 
@@ -139,13 +143,9 @@ same events from space.
 *NASA Black Marble (VNP46A2) nightly radiance at 500 m, log scale, local nights. Grey: clouds. Each square is
 about 100 km across.*
 
-Antakya lost about 90 % of its light and was still at a third a week later. Mandalay went two-thirds darker and
-its lights came back after three nights, while IODA still saw half of the region's Internet missing two weeks
-later. Caracas had its lights on the night after the cable snapped, which matches the probes, most of which kept their power. Tokyo's lights were on
-too, because by the time the satellite flew over, most homes were already back.
-
-A national chart only moves when the damage hits the place where a country's Internet is concentrated, like Port
-Vila for Vanuatu or the La Guaira coast for Venezuela.
+Antakya lost about 90 % of its light, and Mandalay's lights came back after three nights while IODA still saw half
+of the region's Internet missing two weeks later. Caracas and Tokyo looked normal from space: most Caracas probes
+kept their power, and most Tokyo homes were back before the satellite flew over.
 
 ## Night quakes bring more traffic
 
@@ -163,14 +163,11 @@ sending 2.4 times its usual traffic. A magnitude 5.0 at 05:11 in Lisbon did the 
 Across 59 felt quakes, half of the night ones (22:00–06:00) pushed traffic above every day of the previous week,
 against only 4 of the 32 daytime ones. Destructive quakes go the other way, and traffic falls.
 
-Wikipedia is quick too. The English article on the 2023 Turkey earthquake was created 7 minutes and 26 seconds
-after the shaking started.
-
 ## Timing the delay from the lightning post
 
 In the [lightning post](/posts/2026/lightning-internet/), disconnects bunched up 75–105 seconds after a strike.
-I guessed it was the probe's keepalive, but couldn't measure it. With earthquakes I can, because the pings fail as the
-wave arrives and the log follows 75–90 seconds later, which matches.
+I guessed it was the probe's keepalive, but couldn't measure it. With earthquakes I can, because the pings fail as
+the wave arrives and the log follows 75–90 seconds later, which matches.
 
 ## Wrapping up
 
@@ -184,14 +181,12 @@ every cluster is caused by the quake either. Seven Tokyo probes dropped after an
 five were on the same small network, kept pinging through their "outage", and came back within five minutes, which
 points to the provider rather than the grid. Radar's network traffic also dips five hours after the Venezuela
 quake, but its web requests don't, and Colombia dips at the same time. I maintain the pipeline behind that data at
-Cloudflare. I can't recall whether it had an outage at that moment, but it has had some in the past, so it's
-possible. I left the dip out.
+Cloudflare and couldn't confirm whether it had an outage at that moment, so I left the dip out.
 
 Everything here uses public data: [RIPE Atlas](https://atlas.ripe.net) connection logs, uptime and built-in
 measurements, [USGS](https://earthquake.usgs.gov) ShakeMaps and PAGER, [RIPE RIS](https://ris.ripe.net),
 [IODA](https://ioda.inetintel.cc.gatech.edu), [Cloudflare Radar](https://radar.cloudflare.com),
-TeleGeography's [submarine cable map](https://www.submarinecablemap.com),
-[Wikipedia](https://www.wikipedia.org)'s edit history and NASA's Black Marble night lights
+TeleGeography's [submarine cable map](https://www.submarinecablemap.com) and NASA's Black Marble night lights
 ([VNP46A2](https://doi.org/10.5067/VIIRS/VNP46A2.002), [Román et al. 2018](https://doi.org/10.1016/j.rse.2018.03.017)).
 RIPE Atlas disconnects have been used to detect outages before
 ([Disco](https://clarinet.icube.unistra.fr/~pelsser/publications/Shah-disco-tma2017.pdf)), including homes going

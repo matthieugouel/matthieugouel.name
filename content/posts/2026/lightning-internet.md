@@ -90,10 +90,10 @@ A strike can reach the house without the internet line. It can come in through t
 
 **About half are reboots.** Probes report their uptime. After a close strike, about half of the disconnects come with a probe reboot (power lost, even briefly), against about a quarter in fair weather. The other half keep running but lose their link: the modem or the line went down.
 
-**Some don't come back.** Probes that never reconnect within a week are 52 times more frequent after a close strike than in fair weather. That's 12 probes, likely fried.
+**Some don't come back.** Probes that never reconnect within a week are 52 times more frequent after a close strike than in fair weather. That's 12 probes.
 
 ## Caveats
 
-This only covers the Nordic and Baltic countries, where open stroke-level lightning data exists, and RIPE Atlas hosts are probably better equipped than the average household. Probe locations are set by hand and only approximate, there is no open archive of power cuts to check against, and the 60–120 s detection delay is inferred rather than measured. If you host a probe in a thunderstorm area and want to help measure it, I'd love to hear from you.
+This only covers the Nordic and Baltic countries, where open stroke-level lightning data exists, and RIPE Atlas hosts may not be typical households. Probe locations are set by hand and only approximate, there is no open archive of power cuts to check against, and the 60–120 s detection delay is inferred rather than measured. If you host a probe in a thunderstorm area and want to help measure it, I'd love to hear from you.
 
 Everything here uses public data: RIPE Atlas connection logs, FMI and SMHI lightning strokes, ERA5 reanalysis and EUMETNET OPERA radar. No probe identifier or location appears in this post. I used Claude as a coding and analysis assistant throughout.

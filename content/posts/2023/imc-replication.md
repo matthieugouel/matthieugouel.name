@@ -1,5 +1,5 @@
 ---
-title: "Replication: Towards a Publicly Available Internet scale IP Geolocation Dataset"
+title: "Can you still geolocate an IP address down to the street?"
 date: "2023-10-24"
 tags: ["research", "paper", "imc2023"]
 ---
@@ -93,6 +93,8 @@ We also take away three directions. Latency alone only works when there is a van
 All the code and data are public, so the baseline can be re-run with better targets or vantage points.
 
 ---
+
+Paper: *Replication: Towards a Publicly Available Internet scale IP Geolocation Dataset*
 
 Omar Darwich, Hugo Rimlinger, Milo Dreyfus, **Matthieu Gouel**, Kevin Vermeulen
 

@@ -1,5 +1,5 @@
 ---
-title: "Zeph & Iris map the internet: A resilient reinforcement learning approach to distributed IP route tracing"
+title: "Can five machines map the internet in 15 hours?"
 date: "2022-01-01"
 tags: ["research", "paper", "ccr2022", "cores2022"]
 ---
@@ -95,6 +95,8 @@ We were surprised by how little budget it needed. Exploitation was allowed up to
 All the code is open source, and the results in the paper can be reproduced on commercial cloud instances with the Jupyter notebooks in the evaluation repository. At publication, Iris also ran as a production service, offering regular Zeph topology data to the research community and the ability to run your own measurements.
 
 ---
+
+Paper: *Zeph & Iris map the internet: A resilient reinforcement learning approach to distributed IP route tracing*
 
 **Matthieu Gouel**, Kevin Vermeulen, Maxime Mouchet, Justin P. Rohrer, Olivier Fourmaux, Timur Friedman
 

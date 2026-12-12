@@ -1,5 +1,5 @@
 ---
-title: "Alias Resolution Based on ICMP Rate Limiting"
+title: "Can ICMP rate limiting tell which addresses share a router?"
 date: "2020-03-30"
 tags: ["research", "paper", "pam2020"]
 ---
@@ -91,6 +91,8 @@ We probed from addresses whose WhoIs entries identify the institutions hosting t
 The code for Limited Ltd. and the dataset were released with the paper on the PlanetLab Europe GitLab. The repositories now live on GitHub: [icmp-rate-limiting](https://github.com/dioptra-io/icmp-rate-limiting) and [icmp-rate-limiting-classifier](https://github.com/dioptra-io/icmp-rate-limiting-classifier).
 
 ---
+
+Paper: *Alias Resolution Based on ICMP Rate Limiting*
 
 Kevin Vermeulen, Burim Ljuma, Vamsi Addanki, **Matthieu Gouel**, Olivier Fourmaux, Timur Friedman, Reza Rejaie
 
